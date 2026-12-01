@@ -66,3 +66,4 @@ Une version par évolution, publiée par un tag `vX.Y.Z`, **jamais déplacée ni
 | Tag | Contenu |
 |---|---|
 | v1.0.0 | Première version : SG, Launch Template, ALB, target group, listener, ASG, tests |
+| v1.1.0 | Correctif : descriptions de SG sans accents ni apostrophes (refusées par l'API EC2) + test associé |

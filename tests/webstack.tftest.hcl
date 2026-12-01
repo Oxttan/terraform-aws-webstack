@@ -95,6 +95,26 @@ run "instances_joignables_seulement_depuis_l_alb" {
   }
 }
 
+# AWS refuse les accents et apostrophes dans les descriptions de SG et de règles :
+# ce test l'attrape avant l'apply (erreur réellement rencontrée au premier déploiement).
+run "descriptions_acceptees_par_aws" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for d in [
+        aws_security_group.alb.description,
+        aws_security_group.web.description,
+        aws_vpc_security_group_ingress_rule.alb_http.description,
+        aws_vpc_security_group_egress_rule.alb_to_web.description,
+        aws_vpc_security_group_ingress_rule.web_from_alb.description,
+        aws_vpc_security_group_egress_rule.web_https.description,
+      ] : can(regex("^[a-zA-Z0-9. _:/()#,@\\[\\]+=&;{}!$*-]{0,255}$", d))
+    ])
+    error_message = "Une description de SG contient un caractère refusé par AWS (accent, apostrophe...)."
+  }
+}
+
 run "le_script_lit_le_secret_de_son_environnement" {
   command = plan
 

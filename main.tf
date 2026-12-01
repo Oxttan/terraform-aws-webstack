@@ -11,6 +11,9 @@ data "aws_region" "current" {}
 # c'est la forme recommandée par le provider, et elle évite le cycle
 # ALB -> web -> ALB qu'on aurait avec des blocs ingress/egress en ligne.
 # Doc : https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/security_group
+#
+# Descriptions : AWS n'accepte que a-zA-Z0-9. _-:/()#,@[]+=&;{}!$*
+# (ni accents ni apostrophes). Vérifié par tests/webstack.tftest.hcl.
 # ---------------------------------------------------------------------------
 
 resource "aws_security_group" "alb" {
@@ -26,7 +29,7 @@ resource "aws_security_group" "alb" {
 
 resource "aws_vpc_security_group_ingress_rule" "alb_http" {
   security_group_id = aws_security_group.alb.id
-  description       = "HTTP public vers l'ALB"
+  description       = "HTTP public vers ALB"
   cidr_ipv4         = "0.0.0.0/0"
   ip_protocol       = "tcp"
   from_port         = 80
@@ -35,7 +38,7 @@ resource "aws_vpc_security_group_ingress_rule" "alb_http" {
 
 resource "aws_vpc_security_group_egress_rule" "alb_to_web" {
   security_group_id            = aws_security_group.alb.id
-  description                  = "L'ALB ne parle qu'aux instances web"
+  description                  = "ALB vers instances web uniquement"
   referenced_security_group_id = aws_security_group.web.id
   ip_protocol                  = "tcp"
   from_port                    = var.app_port
@@ -44,7 +47,7 @@ resource "aws_vpc_security_group_egress_rule" "alb_to_web" {
 
 resource "aws_security_group" "web" {
   name_prefix = "${local.name}-web-"
-  description = "Instances ${local.name} : trafic uniquement depuis l'ALB, aucun SSH"
+  description = "Instances ${local.name} : trafic depuis ALB uniquement, pas de SSH"
   vpc_id      = var.vpc_id
   tags        = merge(local.tags, { Name = "${local.name}-web" })
 
@@ -56,7 +59,7 @@ resource "aws_security_group" "web" {
 # Seule règle entrante des instances : depuis le SG de l'ALB. Pas de port 22.
 resource "aws_vpc_security_group_ingress_rule" "web_from_alb" {
   security_group_id            = aws_security_group.web.id
-  description                  = "HTTP depuis l'ALB uniquement"
+  description                  = "HTTP depuis ALB uniquement"
   referenced_security_group_id = aws_security_group.alb.id
   ip_protocol                  = "tcp"
   from_port                    = var.app_port
